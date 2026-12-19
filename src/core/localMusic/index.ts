@@ -524,6 +524,73 @@ export class LocalMusic implements ILocalMusic {
     }
 
     /**
+     * 核对锚点指向的文件是否还在（用户从系统文件管理器删了下载时的自愈）
+     * 与扫描判删同一套护栏：卷未挂载 / 无读权限时判断不了就不动；确认消失的清锚点、摘库并广播
+     */
+    async verifyLocalFiles(refs: readonly MediaRef[]): Promise<void> {
+        if (refs.length === 0) {
+            return;
+        }
+        const [mountedRoots, readStatus] = await Promise.all([
+            getMountedVolumeRoots(),
+            checkStorageReadAccess(),
+        ]);
+        const mountedRootKeys = mountedRoots.map(filePathKey);
+        const hasSharedReadAccess = readStatus === 'granted';
+        const probes: { ref: MediaRef; rawPath: string; barePath: string }[] =
+            [];
+        for (const ref of refs) {
+            try {
+                for (const candidate of this.#mediaMeta.getLocalFiles(ref)) {
+                    const barePath = stripFileScheme(candidate.path);
+                    if (
+                        this.#canProbeAsMissing(
+                            barePath,
+                            mountedRootKeys,
+                            hasSharedReadAccess,
+                        )
+                    ) {
+                        probes.push({ ref, rawPath: candidate.path, barePath });
+                    }
+                }
+            } catch {
+                // 单条元数据读异常忽略
+            }
+        }
+        if (probes.length === 0) {
+            return;
+        }
+        const missing: typeof probes = [];
+        for (let i = 0; i < probes.length; i += DELETE_CONCURRENCY) {
+            const chunk = probes.slice(i, i + DELETE_CONCURRENCY);
+            const checks = await Promise.all(
+                chunk.map(p => stillExists(p.barePath)),
+            );
+            for (let j = 0; j < chunk.length; j++) {
+                const p = chunk[j];
+                if (p && checks[j] === false) {
+                    missing.push(p);
+                }
+            }
+        }
+        if (missing.length === 0) {
+            return;
+        }
+        const gonePaths: string[] = [];
+        for (const p of missing) {
+            try {
+                this.#mediaMeta.clearLocalFile(p.ref, p.rawPath);
+            } catch {
+                // best-effort：单条清不掉不阻断后面的
+            }
+            gonePaths.push(p.barePath);
+        }
+        // 顺手把库里指不到文件的条目摘掉；下载记录等订阅方由广播收敛
+        this.#evictPaths([...new Set(gonePaths)]);
+        this.#emitFilesDeleted([...new Set(gonePaths)]);
+    }
+
+    /**
      * 删文件的本体：unlink 复核 → 收尾清理 → 广播
      * `refs` 是调用方已知的身份（可选）：与库内身份并集清理，避免无 MF_MUSICITEM 标签时
      * 库内「本地」身份覆盖掉调用方传入的插件身份（#674）

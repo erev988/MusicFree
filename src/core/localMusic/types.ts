@@ -266,6 +266,11 @@ export interface ILocalMusic {
      */
     deleteFilesAt(paths: readonly string[]): Promise<LocalDeleteReport>;
     /**
+     * 核对给定曲目锚点指向的文件是否还在（用户可能从系统文件管理器删了文件）
+     * 确认消失的清锚点、摘库条目并广播「文件已删除」；判断不了（卷未挂载 / 无读权限）的不动
+     */
+    verifyLocalFiles(refs: readonly MediaRef[]): Promise<void>;
+    /**
      * 订阅「文件已删除」；返回退订函数。回调拿到的是**实际删成功**的路径
      *
      * 删文件要同步清掉其它模块持有的记录（如下载记录），但本模块不得知道它们存在。

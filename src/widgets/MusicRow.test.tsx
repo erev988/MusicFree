@@ -29,6 +29,9 @@ jest.mock('@/components/ui/ListItem', () => {
 jest.mock('@/components/ui/Tag', () => ({ Tag: 'Tag' }));
 jest.mock('@/components/ui/Text', () => ({ Text: 'Text' }));
 jest.mock('@/core/mediaMeta', () => ({ useHasLocalFile: () => false }));
+jest.mock('@/core/localMusic', () => ({
+    localMusic: { verifyLocalFiles: jest.fn(() => Promise.resolve()) },
+}));
 jest.mock('@/core/player', () => ({
     player: { play: jest.fn(() => Promise.resolve()) },
     useIsCurrentMusic: () => false,

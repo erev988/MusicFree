@@ -1,3 +1,4 @@
+import { useEffect } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { Box } from '@/components/ui/Box';
@@ -6,6 +7,7 @@ import { IconButton } from '@/components/ui/IconButton';
 import { ListItem } from '@/components/ui/ListItem';
 import { Tag } from '@/components/ui/Tag';
 import { Text } from '@/components/ui/Text';
+import { localMusic } from '@/core/localMusic';
 import { useHasLocalFile } from '@/core/mediaMeta';
 import { player, useIsCurrentMusic } from '@/core/player';
 import { space } from '@/design';
@@ -13,7 +15,24 @@ import { useT } from '@/i18n';
 import { isLocalPlatform } from '@/utils/media';
 import { firstNonBlank } from '@/utils/text';
 
-import type { MusicItem } from '@/types';
+import type { MediaRef, MusicItem } from '@/types';
+
+/** 待核对的锚点：多行同时挂载时并成一批，避免每行各发一轮文件系统探测 */
+const pendingVerify = new Map<string, MediaRef>();
+let verifyTimer: ReturnType<typeof setTimeout> | undefined;
+
+function scheduleLocalFileVerify(ref: MediaRef): void {
+    pendingVerify.set(`${ref.platform}\u0000${ref.id}`, ref);
+    if (verifyTimer !== undefined) {
+        return;
+    }
+    verifyTimer = setTimeout(() => {
+        verifyTimer = undefined;
+        const refs = [...pendingVerify.values()];
+        pendingVerify.clear();
+        localMusic.verifyLocalFiles(refs).catch(() => undefined);
+    }, 200);
+}
 
 interface MusicRowProps {
     item: MusicItem;
@@ -48,6 +67,13 @@ export function MusicRow({ item, position, onPress, onMore }: MusicRowProps) {
         id: item.id,
     });
     const showDownloadedMark = !isLocalPlatform(item.platform) && hasLocalFile;
+
+    // 用户可能在系统文件管理器里删掉了文件，锚点还在：亮「已下载」时顺手核对一次，删了就把标清掉
+    useEffect(() => {
+        if (showDownloadedMark) {
+            scheduleLocalFileVerify({ platform: item.platform, id: item.id });
+        }
+    }, [showDownloadedMark, item.platform, item.id]);
 
     // 插件 DTO 不可信：展示字段非字符串 / 全空白一律当缺失，避免整列表崩溃
     const title = firstNonBlank(item.title) ?? t('media.unknownTitle');

@@ -1426,3 +1426,40 @@ describe('#674 删除文件后已下载态残留修复', () => {
         expect(heard).toEqual([[gonePath]]);
     });
 });
+
+describe('verifyLocalFiles：文件管理器里外部删除后的自愈', () => {
+    it('锚点指向的文件已不存在：清锚点、摘库并广播', async () => {
+        seed(['/dl/a.mp3']);
+        const ref = { platform: 'demo', id: '/dl/a.mp3' };
+        jest.mocked(mediaMeta.getLocalFiles).mockReturnValue([
+            { path: '/dl/a.mp3' },
+        ]);
+        const heard: string[][] = [];
+        const localMusic = new LocalMusic(deps);
+        localMusic.subscribeFilesDeleted(paths => heard.push([...paths]));
+
+        await localMusic.verifyLocalFiles([ref]);
+
+        expect(mediaMeta.clearLocalFile).toHaveBeenCalledWith(
+            ref,
+            '/dl/a.mp3',
+        );
+        expect('/dl/a.mp3' in library.musicByPath).toBe(false);
+        expect(heard).toEqual([['/dl/a.mp3']]);
+    });
+
+    it('文件还在时什么都不动', async () => {
+        seed(['/dl/a.mp3']);
+        const ref = { platform: 'demo', id: '/dl/a.mp3' };
+        jest.mocked(mediaMeta.getLocalFiles).mockReturnValue([
+            { path: '/dl/a.mp3' },
+        ]);
+        mockExists.mockResolvedValue(true);
+        const localMusic = new LocalMusic(deps);
+
+        await localMusic.verifyLocalFiles([ref]);
+
+        expect(mediaMeta.clearLocalFile).not.toHaveBeenCalled();
+        expect('/dl/a.mp3' in library.musicByPath).toBe(true);
+    });
+});
