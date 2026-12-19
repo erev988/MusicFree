@@ -41,13 +41,20 @@ jobs:
             "ndk;27.1.12297006" \
             "cmake;3.31.6"
 
-      - name: Generate signing key
+      # 固定签名密钥放在仓库 secret 里，后续构建可以直接覆盖安装；没有 secret 时临时生成
+      - name: Prepare signing key
+        env:
+          LYRIC_KEYSTORE_B64: ${{ secrets.LYRIC_KEYSTORE_B64 }}
         run: |
           set -euo pipefail
-          keytool -genkeypair -v -keystore android/app/lyric.keystore \
-            -storepass lyricfree -keypass lyricfree -alias lyricfree \
-            -keyalg RSA -keysize 2048 -validity 10000 \
-            -dname "CN=MusicFree Lyric, O=Self, C=CN"
+          if [ -n "$LYRIC_KEYSTORE_B64" ]; then
+            printf '%s' "$LYRIC_KEYSTORE_B64" | base64 -d > android/app/lyric.keystore
+          else
+            keytool -genkeypair -v -keystore android/app/lyric.keystore \
+              -storepass lyricfree -keypass lyricfree -alias lyricfree \
+              -keyalg RSA -keysize 2048 -validity 10000 \
+              -dname "CN=MusicFree Lyric, O=Self, C=CN"
+          fi
           {
             echo 'RELEASE_STORE_FILE=lyric.keystore'
             echo 'RELEASE_STORE_PASSWORD=lyricfree'
