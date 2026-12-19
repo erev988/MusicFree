@@ -121,6 +121,7 @@ export function assembleContainer(): void {
         pluginManager,
         localMusic,
         mediaMeta,
+        lyric,
     });
     provideDownload(download);
 

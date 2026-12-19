@@ -14,6 +14,7 @@ import { filePathKey } from '@/utils/path';
 
 import {
     getDownloadedEntries,
+    listDownloaded,
     openDownloadedStore,
     readDownloaded,
     removeDownloaded,
@@ -64,6 +65,16 @@ export class DownloadedLibrary {
     /** 按 MediaRef 查已下载条目（未下载则 undefined）；O(1) 单键读 */
     get(ref: MediaRef): DownloadedEntry | undefined {
         return this.#read(mediaKey(ref));
+    }
+
+    /** 全量已下载条目：补写歌词等批处理用；开库失败按空库处理 */
+    list(): DownloadedEntry[] {
+        try {
+            const store = openDownloadedStore();
+            return store === null ? [] : listDownloaded(store);
+        } catch {
+            return [];
+        }
     }
 
     /**

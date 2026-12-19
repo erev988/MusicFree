@@ -41,6 +41,7 @@ import {
     resolveDownloadDir,
 } from './downloadPath';
 import { CompletionCommitter } from './transfer/completion';
+import { embedDownloadedLyric } from './transfer/embedLyric';
 import { KeyedLock } from './transfer/keyedLock';
 import { DownloadRegistry } from './transfer/registry';
 import { Scheduler } from './transfer/scheduler';
@@ -54,11 +55,13 @@ import type {
     SetDownloadDirResult,
 } from './types';
 import type { IConfig } from '@/core/config';
+import type { ILyric } from '@/core/lyric';
 import type { DeepReadonly, MediaRef, MusicItem } from '@/types';
 
 export class Download implements IDownload {
     readonly #config: IConfig;
     readonly #downloaded: DownloadedLibrary;
+    readonly #lyric: ILyric;
     readonly #registry = new DownloadRegistry();
     /**
      * 一首歌的传输操作串行执行：完成入账与用户的暂停 / 继续 / 重试 / 取消会同时到达，
@@ -85,6 +88,7 @@ export class Download implements IDownload {
 
     constructor(deps: DownloadDeps) {
         this.#config = deps.config;
+        this.#lyric = deps.lyric;
         this.#downloaded = new DownloadedLibrary({
             mediaMeta: deps.mediaMeta,
         });
@@ -98,6 +102,21 @@ export class Download implements IDownload {
             localMusic: deps.localMusic,
             recordDownloadedFile: input => this.#downloaded.recordFile(input),
             lock: this.#lock,
+            // 下载前的两个歌词开关现读：用户在设置里改了，后续完成的任务按新设置走
+            embedLyric: (item, path) => {
+                const embed = deps.config.get('lyric.embedOnDownload') ?? true;
+                const saveLrc = deps.config.get('lyric.saveLrcOnDownload') ?? false;
+                if (!embed && !saveLrc) {
+                    return Promise.resolve();
+                }
+                return embedDownloadedLyric({
+                    lyric: deps.lyric,
+                    item,
+                    path,
+                    embed,
+                    saveLrc,
+                });
+            },
         });
         this.#scheduler = new Scheduler({
             registry: this.#registry,
@@ -337,6 +356,38 @@ export class Download implements IDownload {
 
     forgetDownload(ref: MediaRef): boolean {
         return this.#downloaded.forget(ref);
+    }
+
+    /**
+     * 给已下载的文件补写歌词（内嵌 LYRICS / 同名 .lrc，按当前设置）
+     * 设置页「补写歌词」按钮用；逐首隔离失败，返回处理过的文件数
+     */
+    async writeLyricsToDownloaded(
+        onProgress?: (done: number, total: number) => void,
+    ): Promise<number> {
+        const useEmbed = this.#config.get('lyric.embedOnDownload') ?? true;
+        const saveLrc = this.#config.get('lyric.saveLrcOnDownload') ?? false;
+        if (!useEmbed && !saveLrc) {
+            return 0;
+        }
+        const entries = this.#downloaded.list();
+        let done = 0;
+        for (const entry of entries) {
+            try {
+                await embedDownloadedLyric({
+                    lyric: this.#lyric,
+                    item: entry.item,
+                    path: entry.file.path,
+                    embed: useEmbed,
+                    saveLrc,
+                });
+            } catch {
+                // 单首取词失败不挡后面的
+            }
+            done += 1;
+            onProgress?.(done, entries.length);
+        }
+        return entries.length;
     }
 
     /**

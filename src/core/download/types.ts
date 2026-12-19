@@ -15,6 +15,7 @@ import type {
 } from './transfer/types';
 import type { IConfig } from '@/core/config';
 import type { ILocalMusic } from '@/core/localMusic';
+import type { ILyric } from '@/core/lyric';
 import type { IMediaMeta } from '@/core/mediaMeta';
 import type { IPluginManager } from '@/core/plugin';
 import type { DeepReadonly, MediaRef, MusicItem, QualityKey } from '@/types';
@@ -60,6 +61,8 @@ export interface DownloadDeps {
     readonly localMusic: ILocalMusic;
     /** 离线播放锚点：完成时写入、删文件时按 path 清除 */
     readonly mediaMeta: IMediaMeta;
+    /** 下载完成后把歌词落进文件（内嵌标签 / 同名 .lrc）；取词走歌词模块 */
+    readonly lyric: ILyric;
 }
 
 /**
@@ -172,6 +175,10 @@ export interface IDownload {
     getDownloaded(ref: MediaRef): DownloadedEntry | undefined;
     /** 移除下载记录：只从下载库删掉这一条，**不动磁盘文件、不动本地库、不动播放锚点**；返回是否确实删掉 */
     forgetDownload(ref: MediaRef): boolean;
+    /** 给已下载的文件补写歌词（按当前歌词设置）；返回处理过的文件数 */
+    writeLyricsToDownloaded(
+        onProgress?: (done: number, total: number) => void,
+    ): Promise<number>;
 
     /*
      * 没有「删除已下载文件」：磁盘上的文件归 `localMusic`，UI 一律走它的 `deleteFiles`。
