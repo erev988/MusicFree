@@ -1736,8 +1736,8 @@
             "embedOnDownloadHint": "Shows lyrics in third-party players too; existing lyrics are kept",
             "saveLrcOnDownload": "Also save a matching .lrc file",
             "saveLrcOnDownloadHint": "Writes a .lrc next to the audio file for players that only read those",
-            "writeToDownloaded": "Write lyrics into downloaded files",
-            "writeToDownloadedHint": "Uses the switches above to add embedded lyrics or a matching .lrc to songs already downloaded; songs without lyrics are skipped",
+            "writeToDownloaded": "Write lyrics and covers into downloaded files",
+            "writeToDownloadedHint": "Uses the switches above to add embedded lyrics or a matching .lrc, and embeds missing covers; existing content is kept",
             "writeToDownloadedDone": "Processed {count} downloaded songs",
             "writeTranslationOnDownload": "Include translation",
             "writeTranslationOnDownloadHint": "Adds a translated line with the same timestamp after each original line; off keeps original lyrics only"

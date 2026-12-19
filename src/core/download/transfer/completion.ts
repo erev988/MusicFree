@@ -29,6 +29,12 @@ type EmbedLyric = (
     path: string,
 ) => Promise<void>;
 
+/** 给已落盘的文件补内嵌封面：由 Download 注入（插件在另一侧），失败自行吞掉 */
+type EmbedCover = (
+    item: DeepReadonly<MusicItem>,
+    path: string,
+) => Promise<void>;
+
 /**
  * 完成入账：把原生已发布的文件收进下载库与本地库，并让任务离开队列
  * 运行时的 `onComplete` 与启动时的回执重放走同一条路径——两者拿到的是同一份终态信息，
@@ -39,6 +45,7 @@ export class CompletionCommitter {
     readonly #localMusic: ILocalMusic;
     readonly #recordDownloadedFile: RecordDownloadedFile;
     readonly #embedLyric: EmbedLyric;
+    readonly #embedCover: EmbedCover;
     readonly #lock: KeyedLock;
 
     constructor(deps: {
@@ -46,12 +53,14 @@ export class CompletionCommitter {
         localMusic: ILocalMusic;
         recordDownloadedFile: RecordDownloadedFile;
         embedLyric: EmbedLyric;
+        embedCover: EmbedCover;
         lock: KeyedLock;
     }) {
         this.#registry = deps.registry;
         this.#localMusic = deps.localMusic;
         this.#recordDownloadedFile = deps.recordDownloadedFile;
         this.#embedLyric = deps.embedLyric;
+        this.#embedCover = deps.embedCover;
         this.#lock = deps.lock;
     }
 
@@ -157,8 +166,9 @@ export class CompletionCommitter {
             return; // 队列没删干净就不能 ack：否则重启后旧任务复活，遮蔽已入库的完成记录
         }
         downloadEngine.ackCompletion(receipt.taskId);
-        // 歌词落进文件放在 ack 之后、不占串行锁：取词要走插件网络，成功与否都不影响已完成的下载
+        // 歌词 / 封面落进文件放在 ack 之后、不占串行锁：取词、拉封面要走插件网络，成功与否都不影响已完成的下载
         this.#embedLyric(record.item, receipt.path).catch(() => undefined);
+        this.#embedCover(record.item, receipt.path).catch(() => undefined);
     }
 }
 

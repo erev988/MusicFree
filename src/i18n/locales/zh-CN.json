@@ -1669,8 +1669,8 @@
             "embedOnDownloadHint": "在第三方播放器里也能看到这首歌的歌词；文件已有歌词时不覆盖",
             "saveLrcOnDownload": "同时保存同名 .lrc",
             "saveLrcOnDownloadHint": "在音频文件旁写一份 .lrc，部分播放器只认这个",
-            "writeToDownloaded": "把歌词写进已下载的文件",
-            "writeToDownloadedHint": "按上面的开关，为已下载的歌曲补写内嵌歌词或同名 .lrc；没取到歌词的会跳过",
+            "writeToDownloaded": "把歌词和封面写进已下载的文件",
+            "writeToDownloadedHint": "按上面的开关补写内嵌歌词或同名 .lrc，并给缺封面的文件补上封面；已有的不覆盖",
             "writeToDownloadedDone": "已处理 {count} 首已下载的歌曲",
             "writeTranslationOnDownload": "同时写入译文",
             "writeTranslationOnDownloadHint": "每句原文后面跟一行同时间戳的译文；不写就只存原文"
