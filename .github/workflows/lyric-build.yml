@@ -19,6 +19,7 @@ jobs:
           rm -rf "$dir"
           git clone https://github.com/taglib/taglib.git "$dir"
           git -C "$dir" checkout 1b94b93762636ebe5733180c3e825be4621e4c7f
+          git -C "$dir" submodule update --init --recursive
 
       - uses: actions/setup-node@v5
         with:
