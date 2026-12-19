@@ -55,13 +55,14 @@ import type {
     SetDownloadDirResult,
 } from './types';
 import type { IConfig } from '@/core/config';
-import type { ILyric } from '@/core/lyric';
+import type { ILyric, LyricText } from '@/core/lyric';
 import type { DeepReadonly, MediaRef, MusicItem } from '@/types';
 
 export class Download implements IDownload {
     readonly #config: IConfig;
     readonly #downloaded: DownloadedLibrary;
     readonly #lyric: ILyric;
+    readonly #bilingualLrc: (text: LyricText) => string;
     readonly #registry = new DownloadRegistry();
     /**
      * 一首歌的传输操作串行执行：完成入账与用户的暂停 / 继续 / 重试 / 取消会同时到达，
@@ -89,6 +90,7 @@ export class Download implements IDownload {
     constructor(deps: DownloadDeps) {
         this.#config = deps.config;
         this.#lyric = deps.lyric;
+        this.#bilingualLrc = deps.bilingualLrc;
         this.#downloaded = new DownloadedLibrary({
             mediaMeta: deps.mediaMeta,
         });
@@ -102,10 +104,13 @@ export class Download implements IDownload {
             localMusic: deps.localMusic,
             recordDownloadedFile: input => this.#downloaded.recordFile(input),
             lock: this.#lock,
-            // 下载前的两个歌词开关现读：用户在设置里改了，后续完成的任务按新设置走
+            // 下载前的歌词开关现读：用户在设置里改了，后续完成的任务按新设置走
             embedLyric: (item, path) => {
                 const embed = deps.config.get('lyric.embedOnDownload') ?? true;
-                const saveLrc = deps.config.get('lyric.saveLrcOnDownload') ?? false;
+                const saveLrc =
+                    deps.config.get('lyric.saveLrcOnDownload') ?? false;
+                const translation =
+                    deps.config.get('lyric.writeTranslationOnDownload') ?? true;
                 if (!embed && !saveLrc) {
                     return Promise.resolve();
                 }
@@ -115,6 +120,8 @@ export class Download implements IDownload {
                     path,
                     embed,
                     saveLrc,
+                    translation,
+                    bilingualLrc: deps.bilingualLrc,
                 });
             },
         });
@@ -367,6 +374,8 @@ export class Download implements IDownload {
     ): Promise<number> {
         const useEmbed = this.#config.get('lyric.embedOnDownload') ?? true;
         const saveLrc = this.#config.get('lyric.saveLrcOnDownload') ?? false;
+        const translation =
+            this.#config.get('lyric.writeTranslationOnDownload') ?? true;
         if (!useEmbed && !saveLrc) {
             return 0;
         }
@@ -380,6 +389,8 @@ export class Download implements IDownload {
                     path: entry.file.path,
                     embed: useEmbed,
                     saveLrc,
+                    translation,
+                    bilingualLrc: this.#bilingualLrc,
                 });
             } catch {
                 // 单首取词失败不挡后面的

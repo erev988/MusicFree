@@ -96,6 +96,8 @@ export interface ConfigSchema {
     'lyric.embedOnDownload': boolean;
     /** 下载完成后在音频文件旁写同名 .lrc；已有同名 .lrc 时不覆盖 */
     'lyric.saveLrcOnDownload': boolean;
+    /** 下载写歌词时把译文一并写进双语 LRC（译文行跟在原文行后） */
+    'lyric.writeTranslationOnDownload': boolean;
 
     // —— 悬浮歌词（Android 悬浮窗）——
     // 两种形态互斥单选：桌面歌词卡（可交互）与状态栏条（纯展示）
@@ -211,6 +213,7 @@ export const configDefaults: Partial<ConfigSchema> = {
     'lyric.showRomanization': false,
     'lyric.embedOnDownload': true,
     'lyric.saveLrcOnDownload': false,
+    'lyric.writeTranslationOnDownload': true,
     'floatingLyric.enabled': false,
     'floatingLyric.mode': 'desktop',
     'floatingLyric.textColor': '#FFFFFF',
@@ -294,6 +297,7 @@ export const configRules = {
     'lyric.showRomanization': isBoolean,
     'lyric.embedOnDownload': isBoolean,
     'lyric.saveLrcOnDownload': isBoolean,
+    'lyric.writeTranslationOnDownload': isBoolean,
     'floatingLyric.enabled': isBoolean,
     'floatingLyric.mode': oneOf('desktop', 'statusBar'),
     'floatingLyric.textColor': stringMatching(/^#[0-9a-f]{6}([0-9a-f]{2})?$/i),

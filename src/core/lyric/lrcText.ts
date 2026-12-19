@@ -4,6 +4,7 @@
  * 逐字时间、音译、背景人声这些是插件协议里的结构，LRC 表达不了，也不该让用户在文本框里面对它们。
  * 来源是结构化歌词时，由解析出的歌词行（也就是界面上显示的那份）重新生成；本来就是行级文本的原样给
  */
+import { parseLyric } from './parser';
 import { normalizeRawLyric, parseRawLyric } from './structured';
 
 import type { LyricText } from './types';
@@ -35,7 +36,7 @@ function toLyricText(raw: RawLyric | null): LyricText | null {
  * 否则按时间戳配译文时分不开、会拿到同一句。顺延不越过下一组原本的时间戳：挤不下的行停在最后一格，
  * 这几行的译文可能配错，但后面各行的时间不受牵连
  */
-function formatLrc(lines: ParsedLyric): LyricText {
+function formatLrc(lines: ParsedLyric, bilingual = false): LyricText {
     const rows: { stamp: number; line: LyricLine }[] = [];
     for (const line of lines) {
         if (line.isBackground) {
@@ -68,15 +69,37 @@ function formatLrc(lines: ParsedLyric): LyricText {
             );
             main.push(`${tag}${line.text}`);
             if (line.translation) {
-                translated.push(`${tag}${line.translation}`);
+                if (bilingual) {
+                    // 双语 LRC：译文紧跟原文、共用时间戳，第三方播放器只认这一份文本
+                    main.push(`${tag}${line.translation}`);
+                } else {
+                    translated.push(`${tag}${line.translation}`);
+                }
             }
         }
         groupStart = groupEnd;
     }
     const rawLrc = main.join('\n');
+    if (bilingual) {
+        return { rawLrc };
+    }
     return translated.length > 0
         ? { rawLrc, translation: translated.join('\n') }
         : { rawLrc };
+}
+
+/**
+ * 正文 + 译文合成一份双语 LRC：每句原文后紧跟一行同时间戳的译文
+ * 给下载文件写内嵌歌词 / 同名 .lrc 用（第三方播放器只认一份 LRC）；没有译文时原样返回正文
+ */
+function toBilingualLrc(text: LyricText): string {
+    if (!text.translation?.trim()) {
+        return text.rawLrc;
+    }
+    const { lines } = parseLyric(text.rawLrc, {
+        translation: text.translation,
+    });
+    return formatLrc(lines, true).rawLrc;
 }
 
 /** 百分之一秒 → `[mm:ss.xx]`；超过 99 分钟时分钟位照实写长 */
@@ -91,4 +114,4 @@ function pad2(value: number): string {
     return String(value).padStart(2, '0');
 }
 
-export { formatLrc, toLyricText };
+export { formatLrc, toBilingualLrc, toLyricText };

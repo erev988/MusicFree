@@ -1738,7 +1738,9 @@
             "saveLrcOnDownloadHint": "Writes a .lrc next to the audio file for players that only read those",
             "writeToDownloaded": "Write lyrics into downloaded files",
             "writeToDownloadedHint": "Uses the switches above to add embedded lyrics or a matching .lrc to songs already downloaded; songs without lyrics are skipped",
-            "writeToDownloadedDone": "Processed {count} downloaded songs"
+            "writeToDownloadedDone": "Processed {count} downloaded songs",
+            "writeTranslationOnDownload": "Include translation",
+            "writeTranslationOnDownloadHint": "Adds a translated line with the same timestamp after each original line; off keeps original lyrics only"
         },
         "car": {
             "section": "Car & Bluetooth",

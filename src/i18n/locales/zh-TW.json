@@ -1671,7 +1671,9 @@
             "saveLrcOnDownloadHint": "在音訊檔旁寫一份 .lrc，部分播放器只認這個",
             "writeToDownloaded": "把歌詞寫進已下載的檔案",
             "writeToDownloadedHint": "按上面的開關，為已下載的歌曲補寫內嵌歌詞或同名 .lrc；沒取到歌詞的會跳過",
-            "writeToDownloadedDone": "已處理 {count} 首已下載的歌曲"
+            "writeToDownloadedDone": "已處理 {count} 首已下載的歌曲",
+            "writeTranslationOnDownload": "同時寫入譯文",
+            "writeTranslationOnDownloadHint": "每句原文後面跟一行同時間戳的譯文；不寫就只存原文"
         },
         "car": {
             "section": "車機與藍牙",

@@ -13,7 +13,7 @@ import { ErrorLog, provideErrorLog } from '@/core/errorLog';
 import { FloatingLyric, provideFloatingLyric } from '@/core/floatingLyric';
 import { History, provideHistory } from '@/core/history';
 import { LocalMusic, provideLocalMusic } from '@/core/localMusic';
-import { Lyric, provideLyric } from '@/core/lyric';
+import { Lyric, provideLyric, toBilingualLrc } from '@/core/lyric';
 import { MediaLibrary, provideMediaLibrary } from '@/core/mediaLibrary';
 import { MediaMeta, provideMediaMeta } from '@/core/mediaMeta';
 import { Player, providePlayer } from '@/core/player';
@@ -122,6 +122,7 @@ export function assembleContainer(): void {
         localMusic,
         mediaMeta,
         lyric,
+        bilingualLrc: toBilingualLrc,
     });
     provideDownload(download);
 

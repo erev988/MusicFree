@@ -35,6 +35,11 @@ export function LyricSection(): ReactElement {
                 label={t('settings.lyric.saveLrcOnDownload')}
                 description={t('settings.lyric.saveLrcOnDownloadHint')}
             />
+            <SwitchRow
+                configKey="lyric.writeTranslationOnDownload"
+                label={t('settings.lyric.writeTranslationOnDownload')}
+                description={t('settings.lyric.writeTranslationOnDownloadHint')}
+            />
             <WriteLyricRow />
             {Platform.OS === 'android' ? <AndroidFloatingLyricRows /> : null}
         </Section>

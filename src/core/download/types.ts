@@ -15,7 +15,7 @@ import type {
 } from './transfer/types';
 import type { IConfig } from '@/core/config';
 import type { ILocalMusic } from '@/core/localMusic';
-import type { ILyric } from '@/core/lyric';
+import type { ILyric, LyricText } from '@/core/lyric';
 import type { IMediaMeta } from '@/core/mediaMeta';
 import type { IPluginManager } from '@/core/plugin';
 import type { DeepReadonly, MediaRef, MusicItem, QualityKey } from '@/types';
@@ -63,6 +63,8 @@ export interface DownloadDeps {
     readonly mediaMeta: IMediaMeta;
     /** 下载完成后把歌词落进文件（内嵌标签 / 同名 .lrc）；取词走歌词模块 */
     readonly lyric: ILyric;
+    /** 正文 + 译文合成双语 LRC（container 注入，避免 download 运行时依赖 lyric 模块） */
+    readonly bilingualLrc: (text: LyricText) => string;
 }
 
 /**

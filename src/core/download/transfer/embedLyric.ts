@@ -11,7 +11,7 @@ import { exists, writeFile } from '@dr.pogodin/react-native-fs';
 
 import { readTags, writeTags } from '@/infra/audioTags';
 
-import type { ILyric } from '@/core/lyric';
+import type { ILyric, LyricText } from '@/core/lyric';
 import type { DeepReadonly, MusicItem } from '@/types';
 
 /** 同名旁挂 .lrc 的路径：换最后一段扩展名，无扩展名则追加（与本地插件的读法一致） */
@@ -29,16 +29,27 @@ export interface EmbedLyricInput {
     embed: boolean;
     /** 是否同时写同名 .lrc */
     saveLrc: boolean;
+    /** 是否把译文并进歌词（双语 LRC，每句原文后跟同时间戳译文） */
+    translation: boolean;
+    /** 正文 + 译文合成双语 LRC（歌词模块注入的纯函数） */
+    bilingualLrc: (text: LyricText) => string;
 }
 
 /**
  * 取当前生效的歌词并落进文件；没有歌词、文件已有歌词时静默跳过
- * 只写正文（rawLrc）——译文不进标签：多数第三方播放器会把同时间戳的译文当重复行显示
+ * 译文按开关并进双语 LRC（译文行与原文共用时间戳）
  */
 export async function embedDownloadedLyric(input: EmbedLyricInput): Promise<void> {
-    const { lyric, item, path, embed, saveLrc } = input;
+    const { lyric, item, path, embed, saveLrc, translation, bilingualLrc } =
+        input;
     const text = await lyric.getEffectiveLyric(item as MusicItem);
-    const rawLrc = text.text?.rawLrc.trim();
+    const rawLrc = (
+        text.text
+            ? translation
+                ? bilingualLrc(text.text)
+                : text.text.rawLrc
+            : ''
+    ).trim();
     if (!rawLrc) {
         return;
     }

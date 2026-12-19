@@ -1,4 +1,4 @@
-import { formatLrc, toLyricText } from './lrcText';
+import { formatLrc, toBilingualLrc, toLyricText } from './lrcText';
 import { parseLyric } from './parser';
 
 import type { RawLyric } from '@/types';
@@ -256,5 +256,19 @@ describe('toLyricText：交给编辑器的文本', () => {
             { time: 1.01, text: 'b', index: 1, translation: '乙' },
             { time: 61.23, text: 'c', index: 2 },
         ]);
+    });
+});
+
+describe('toBilingualLrc：正文 + 译文合成双行 LRC', () => {
+    it('每句原文后紧跟同时间戳译文；无译文时原样返回', () => {
+        expect(
+            toBilingualLrc({
+                rawLrc: '[00:01.00]a\n[00:02.00]b',
+                translation: '[00:01.00]甲\n[00:02.00]乙',
+            }),
+        ).toBe('[00:01.00]a\n[00:01.00]甲\n[00:02.00]b\n[00:02.00]乙');
+        expect(toBilingualLrc({ rawLrc: '[00:01.00]a' })).toBe(
+            '[00:01.00]a',
+        );
     });
 });

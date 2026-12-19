@@ -652,6 +652,7 @@ export function provideLyric(instance: ILyric): void {
 }
 
 export { useCurrentLyricLine, useLyric, useLyricOffset } from './hooks';
+export { toBilingualLrc } from './lrcText';
 export { parseLyric } from './parser';
 export type {
     ActiveLine,
