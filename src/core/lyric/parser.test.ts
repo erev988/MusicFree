@@ -144,6 +144,23 @@ describe('parseLyric — 翻译合并', () => {
         ]);
     });
 
+    it('主轨头部有标题 / 词曲信息行、译文是无时间轴的纯文本时从尾部对齐', () => {
+        const { lines } = parseLyric(
+            '[00:00.00]Song - Artist\n[00:19.50]词：作者A\n[00:24.88]曲：作者B\n[00:27.99]瞳映る 静かな世界\n[00:34.06]なにを見てたんだろう',
+            {
+                translation:
+                    'TME享有本翻译作品的著作权\n静谧的世界映入眸中\n依然在不懈地凝望着什么呢',
+            },
+        );
+        expect(lines.map(line => [line.text, line.translation])).toEqual([
+            ['Song - Artist', undefined],
+            ['词：作者A', undefined],
+            ['曲：作者B', undefined],
+            ['瞳映る 静かな世界', '静谧的世界映入眸中'],
+            ['なにを見てたんだろう', '依然在不懈地凝望着什么呢'],
+        ]);
+    });
+
     it('按行号配时跳过空行，对的是非空行的序号', () => {
         const { lines } = parseLyric('a\n\nb', {
             translation: '甲\n\n\n乙',

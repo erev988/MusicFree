@@ -324,6 +324,12 @@ function parseMetaTag(meta: LyricMeta, tag: string): boolean {
  * 一行多时间戳展开出的多条播放行会拿到同一句译文，只有时间戳没正文的行也不会吃掉一句。
  * 一方多出来的行没有对应译文——是否会错位由上游（编辑器状态条）提醒，这里不做判断
  */
+/** 主轨头部不是歌词的信息行（词曲 / 制作等），这些行没有译文 */
+const CREDIT_LINE =
+    /^(?:作词|作曲|编曲|词|曲|词曲|编曲人|制作人|监制|出品|发行|原唱|演唱|录音|混音|母带|和声|OP|SP|Lyricist|Composer|Arranger|Producer|Vocals|Mixing|Mastering)\s*[:：]/i;
+/** 译文里的声明行（版权 / 译者署名）：不是歌词，不参与配对 */
+const NON_LYRIC_COMPANION = /著作权|版权|翻译作品|译文由|译者|Translated by|Translation by/i;
+
 function mergeCompanionText(
     main: DecodedLyric,
     translation: DecodedLyric,
@@ -342,17 +348,36 @@ function mergeCompanionText(
         }
         return;
     }
-    const byOrdinal = new Map<number, string>();
+    // 伴轨没有时间轴：按逻辑行号逐行配
+    // 译文里的版权 / 译者声明不是歌词，不参与配对（否则会把译文序列整体推位）
+    const companionTexts: string[] = [];
     translation.ordinals.forEach((ordinal, index) => {
-        const text = translation.lines[index]?.text;
-        if (ordinal >= 0 && text) {
-            byOrdinal.set(ordinal, text);
+        const text = translation.lines[index]?.text?.trim();
+        if (ordinal >= 0 && text && !NON_LYRIC_COMPANION.test(text)) {
+            companionTexts.push(text);
         }
     });
+    // 主轨头部可能有标题、词曲等信息行，它们没有译文。若多出来的行里出现这类信息，
+    // 说明两侧行号有偏移：改从尾部对齐，前面这些头行保持无译文；
+    // 否则维持从开头逐行配（多出来的行无译文）
+    let shift = 0;
+    const extra = main.sourceLines - companionTexts.length;
+    if (extra > 0) {
+        const head: (string | undefined)[] = [];
+        main.ordinals.forEach((ordinal, index) => {
+            if (ordinal >= 0 && ordinal < extra) {
+                head[ordinal] ??= main.lines[index]?.text ?? '';
+            }
+        });
+        if (head.some(text => text !== undefined && CREDIT_LINE.test(text))) {
+            shift = extra;
+        }
+    }
     main.ordinals.forEach((ordinal, index) => {
-        const translated = ordinal >= 0 ? byOrdinal.get(ordinal) : undefined;
+        const translated =
+            ordinal >= shift ? companionTexts[ordinal - shift] : undefined;
         const line = main.lines[index];
-        if (line && translated) {
+        if (line && ordinal >= 0 && translated) {
             line[role] = translated;
         }
     });
