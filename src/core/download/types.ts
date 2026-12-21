@@ -177,8 +177,12 @@ export interface IDownload {
     getDownloaded(ref: MediaRef): DownloadedEntry | undefined;
     /** 移除下载记录：只从下载库删掉这一条，**不动磁盘文件、不动本地库、不动播放锚点**；返回是否确实删掉 */
     forgetDownload(ref: MediaRef): boolean;
-    /** 给已下载的文件补写歌词（按当前歌词设置）；返回处理过的文件数 */
+    /** 给已下载的文件补写歌词（按当前歌词设置，已有内容不覆盖）；返回处理过的文件数 */
     writeLyricsToDownloaded(
+        onProgress?: (done: number, total: number) => void,
+    ): Promise<number>;
+    /** 按当前歌词源重新写入已下载文件的歌词（覆盖内嵌 LYRICS 与同名 .lrc）；返回处理过的文件数 */
+    repairDownloadedLyrics(
         onProgress?: (done: number, total: number) => void,
     ): Promise<number>;
 

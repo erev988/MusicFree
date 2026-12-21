@@ -1740,7 +1740,11 @@
             "writeToDownloadedHint": "Uses the switches above to add embedded lyrics or a matching .lrc, and embeds missing covers; existing content is kept",
             "writeToDownloadedDone": "Processed {count} downloaded songs",
             "writeTranslationOnDownload": "Include translation",
-            "writeTranslationOnDownloadHint": "Adds a translated line with the same timestamp after each original line; off keeps original lyrics only"
+            "writeTranslationOnDownloadHint": "Adds a translated line with the same timestamp after each original line; off keeps original lyrics only",
+            "repairDownloaded": "Rewrite lyrics in downloaded files",
+            "repairDownloadedHint": "Overwrites embedded lyrics and matching .lrc files with the current lyric source (covers are only filled when missing); useful for fixing old downloads",
+            "repairDownloadedConfirmTitle": "Rewrite lyrics in downloaded songs?",
+            "repairDownloadedConfirmMessage": "This rewrites embedded lyrics and matching .lrc files for all downloaded songs using the current lyric source. Existing lyrics in those files will be overwritten; missing covers are filled."
         },
         "car": {
             "section": "Car & Bluetooth",

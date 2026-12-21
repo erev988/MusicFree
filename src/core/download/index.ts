@@ -369,6 +369,21 @@ export class Download implements IDownload {
     }
 
     /**
+     * 按当前歌词源重写已下载文件的歌词：覆盖内嵌 LYRICS 与同名 .lrc（修旧下载用）
+     * 与补写按钮的区别只在于覆盖已有内容；封面仍只在缺失时补
+     */
+    async repairDownloadedLyrics(
+        onProgress?: (done: number, total: number) => void,
+    ): Promise<number> {
+        return backfillDownloadedEmbed(
+            this.#embedDeps,
+            this.#downloaded.list(),
+            onProgress,
+            true,
+        );
+    }
+
+    /**
      * 把「有 transfer 却没记 destDir」的旧记录钉在 `dir` 上；全部落库成功才返回 true
      * 只在换目录前调用一次；此后 `#transferDirOf` 的回落分支对在途任务不再生效
      */

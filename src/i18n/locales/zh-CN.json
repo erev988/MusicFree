@@ -1673,7 +1673,11 @@
             "writeToDownloadedHint": "按上面的开关补写内嵌歌词或同名 .lrc，并给缺封面的文件补上封面；已有的不覆盖",
             "writeToDownloadedDone": "已处理 {count} 首已下载的歌曲",
             "writeTranslationOnDownload": "同时写入译文",
-            "writeTranslationOnDownloadHint": "每句原文后面跟一行同时间戳的译文；不写就只存原文"
+            "writeTranslationOnDownloadHint": "每句原文后面跟一行同时间戳的译文；不写就只存原文",
+            "repairDownloaded": "按当前歌词源重写已下载文件的歌词",
+            "repairDownloadedHint": "覆盖文件里已有的内嵌歌词和同名 .lrc（封面只补缺失）；适合修复旧下载里的歌词",
+            "repairDownloadedConfirmTitle": "重写已下载歌曲的歌词？",
+            "repairDownloadedConfirmMessage": "会按当前歌词源重新写入所有已下载歌曲的内嵌歌词和同名 .lrc，文件里原有的歌词会被覆盖；封面只补缺失的。"
         },
         "car": {
             "section": "车机与蓝牙",

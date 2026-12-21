@@ -33,6 +33,8 @@ export interface EmbedLyricInput {
     translation: boolean;
     /** 正文 + 译文合成双语 LRC（歌词模块注入的纯函数） */
     bilingualLrc: (text: LyricText) => string;
+    /** 覆盖文件里已有的内嵌歌词与同名 .lrc（修旧下载用）；缺省只补不覆盖 */
+    overwrite?: boolean;
 }
 
 /**
@@ -40,8 +42,16 @@ export interface EmbedLyricInput {
  * 译文按开关并进双语 LRC（译文行与原文共用时间戳）
  */
 export async function embedDownloadedLyric(input: EmbedLyricInput): Promise<void> {
-    const { lyric, item, path, embed, saveLrc, translation, bilingualLrc } =
-        input;
+    const {
+        lyric,
+        item,
+        path,
+        embed,
+        saveLrc,
+        translation,
+        bilingualLrc,
+        overwrite,
+    } = input;
     const text = await lyric.getEffectiveLyric(item as MusicItem);
     const rawLrc = (
         text.text
@@ -56,7 +66,7 @@ export async function embedDownloadedLyric(input: EmbedLyricInput): Promise<void
     if (saveLrc) {
         try {
             const lrcPath = sidecarLrcPath(path);
-            if (!(await exists(lrcPath))) {
+            if (overwrite || !(await exists(lrcPath))) {
                 await writeFile(lrcPath, rawLrc, 'utf8');
             }
         } catch {
@@ -68,8 +78,8 @@ export async function embedDownloadedLyric(input: EmbedLyricInput): Promise<void
     }
     try {
         const snapshot = await readTags(path);
-        if (snapshot.fields.LYRICS?.[0]?.trim()) {
-            return; // 文件里已有内嵌歌词，不覆盖
+        if (!overwrite && snapshot.fields.LYRICS?.[0]?.trim()) {
+            return; // 文件里已有内嵌歌词，不覆盖（覆盖模式除外）
         }
         await writeTags(path, { setFields: { LYRICS: [rawLrc] } });
     } catch {

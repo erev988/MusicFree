@@ -7,6 +7,7 @@ import { useConfig } from '@/core/config';
 import { download } from '@/core/download';
 import { floatingLyric } from '@/core/floatingLyric';
 import { useT } from '@/i18n';
+import { showConfirmDialog } from '@/widgets/overlays/ConfirmDialog';
 import { showFloatingLyricSettingsPanel } from '@/widgets/overlays/FloatingLyricSettingsPanel';
 
 import { ActionRow, ControlledSwitchRow, SwitchRow } from './SettingRows';
@@ -41,6 +42,7 @@ export function LyricSection(): ReactElement {
                 description={t('settings.lyric.writeTranslationOnDownloadHint')}
             />
             <WriteLyricRow />
+            <RepairLyricRow />
             {Platform.OS === 'android' ? <AndroidFloatingLyricRows /> : null}
         </Section>
     );
@@ -104,6 +106,56 @@ function WriteLyricRow(): ReactElement {
                         });
                     })
                     .finally(() => setBusy(false));
+            }}
+        />
+    );
+}
+
+/** 按当前歌词源重写已下载文件的歌词：会覆盖已有内嵌歌词 / 同名 .lrc，先确认 */
+function RepairLyricRow(): ReactElement {
+    const t = useT();
+    const [busy, setBusy] = useState(false);
+    return (
+        <ActionRow
+            label={t('settings.lyric.repairDownloaded')}
+            description={t('settings.lyric.repairDownloadedHint')}
+            busy={busy}
+            disabled={busy}
+            onPress={() => {
+                if (busy) {
+                    return;
+                }
+                showConfirmDialog({
+                    title: t('settings.lyric.repairDownloadedConfirmTitle'),
+                    message: t(
+                        'settings.lyric.repairDownloadedConfirmMessage',
+                    ),
+                    confirmText: t('settings.lyric.repairDownloaded'),
+                    danger: true,
+                })
+                    .then(ok => {
+                        if (!ok) {
+                            return;
+                        }
+                        setBusy(true);
+                        download
+                            .repairDownloadedLyrics()
+                            .then(count => {
+                                showToast(
+                                    t('settings.lyric.writeToDownloadedDone', {
+                                        count,
+                                    }),
+                                    { type: 'success' },
+                                );
+                            })
+                            .catch(() => {
+                                showToast(t('feedback.operationFailed'), {
+                                    type: 'error',
+                                });
+                            })
+                            .finally(() => setBusy(false));
+                    })
+                    .catch(() => undefined);
             }}
         />
     );

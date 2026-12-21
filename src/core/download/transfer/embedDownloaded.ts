@@ -56,6 +56,7 @@ export async function backfillDownloadedEmbed(
     deps: EmbedDeps,
     entries: readonly DownloadedEntry[],
     onProgress?: (done: number, total: number) => void,
+    overwrite = false,
 ): Promise<number> {
     const embed = deps.config.get('lyric.embedOnDownload') ?? true;
     const saveLrc = deps.config.get('lyric.saveLrcOnDownload') ?? false;
@@ -74,6 +75,7 @@ export async function backfillDownloadedEmbed(
                     saveLrc,
                     translation,
                     bilingualLrc: deps.bilingualLrc,
+                    overwrite,
                 });
             } catch {
                 // 单首取词失败不挡后面的
