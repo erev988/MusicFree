@@ -161,6 +161,21 @@ describe('parseLyric — 翻译合并', () => {
         ]);
     });
 
+    it('多出来的头行混着歌词时不当成词曲信息行，保持从头对齐', () => {
+        const { lines } = parseLyric(
+            '[00:00.00]Song - Artist\n[00:19.50]词：作者A\n[00:24.88]曲：作者B\n[00:27.99]L1\n[00:34.06]L2\n[00:39.71]L3',
+            { translation: '译一\n译二' },
+        );
+        expect(lines.map(line => line.translation)).toEqual([
+            '译一',
+            '译二',
+            undefined,
+            undefined,
+            undefined,
+            undefined,
+        ]);
+    });
+
     it('按行号配时跳过空行，对的是非空行的序号', () => {
         const { lines } = parseLyric('a\n\nb', {
             translation: '甲\n\n\n乙',

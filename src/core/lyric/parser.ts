@@ -328,7 +328,8 @@ function parseMetaTag(meta: LyricMeta, tag: string): boolean {
 const CREDIT_LINE =
     /^(?:作词|作曲|编曲|词|曲|词曲|编曲人|制作人|监制|出品|发行|原唱|演唱|录音|混音|母带|和声|OP|SP|Lyricist|Composer|Arranger|Producer|Vocals|Mixing|Mastering)\s*[:：]/i;
 /** 译文里的声明行（版权 / 译者署名）：不是歌词，不参与配对 */
-const NON_LYRIC_COMPANION = /著作权|版权|翻译作品|译文由|译者|Translated by|Translation by/i;
+const NON_LYRIC_COMPANION =
+    /^(?:.*(?:享有|所有|保留).{0,10}著作权|.*翻译作品的?著作权|(?:译文|翻译|譯文|譯者|译者)\s*[:：]|Translated by\b|Translation by\b)/i;
 
 function mergeCompanionText(
     main: DecodedLyric,
@@ -363,13 +364,23 @@ function mergeCompanionText(
     let shift = 0;
     const extra = main.sourceLines - companionTexts.length;
     if (extra > 0) {
-        const head: (string | undefined)[] = [];
+        const head: { text: string; time: number }[] = [];
         main.ordinals.forEach((ordinal, index) => {
             if (ordinal >= 0 && ordinal < extra) {
-                head[ordinal] ??= main.lines[index]?.text ?? '';
+                head[ordinal] ??= {
+                    text: main.lines[index]?.text ?? '',
+                    time: main.lines[index]?.time ?? 0,
+                };
             }
         });
-        if (head.some(text => text !== undefined && CREDIT_LINE.test(text))) {
+        // 多出来的头行必须全都是词曲等信息行；或者只有开头第一行是 0 秒处的标题行，
+        // 其余都是信息行。只要混入真正的歌词，就当作译文本来就少了行，保持从头对齐
+        const allCredit = head.length > 0 && head.every(l => CREDIT_LINE.test(l.text));
+        const titleThenCredit =
+            head.length > 1 &&
+            head[0]?.time === 0 &&
+            head.slice(1).every(l => CREDIT_LINE.test(l.text));
+        if (allCredit || titleThenCredit) {
             shift = extra;
         }
     }
